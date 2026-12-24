@@ -62,7 +62,7 @@ const MAIN_TURN = {
 
 // The engine beneath the mod: each hook here stands for it. The model call is
 // faked, so the tests spend no quota; `asked` records every prompt it got.
-function world(on: On, reply: string) {
+function world(on: On, reply: string, chat: SessionMessage[] = CHAT) {
   const asked: string[] = []
   const clock = mock.clock(on)
   on('command.register', () => ({ value: { command: 'tip' } }))
@@ -73,7 +73,7 @@ function world(on: On, reply: string) {
   })
   on('ui.toast', () => ({ value: undefined }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('session.messages', () => ({ value: CHAT }))
+  on('session.messages', () => ({ value: chat }))
   on('turn.complete', (_, e) => ({ text: e.answer }))
   on('model.complete', (_, e) => {
     asked.push(e.prompt)
@@ -85,7 +85,7 @@ function world(on: On, reply: string) {
 }
 
 test('a tip drawn from the chat shows above the prompt, on every surface', async ($, on) => {
-  const { asked, clock } = world(on, REPLY)
+  const { asked, clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(3000)
 
@@ -96,6 +96,30 @@ test('a tip drawn from the chat shows above the prompt, on every surface', async
   }
   expect(asked.length).toBe(1)
   expect(asked[0]).toContain('you missed the dark theme')
+})
+
+// What Haiku once sent in place of NONE, shown in the bar as if it were a tip.
+const EXCUSE =
+  "The digest shows only a question about sharing a widget, with no repeated requests, corrections, or waits, so there's no clear habit to coach on yet."
+
+for (const reply of [EXCUSE, `TIP: ${EXCUSE}`, 'TIP: NONE', `NONE\n\n${EXCUSE}`]) {
+  test(`an excuse is never shown as a tip: ${reply.slice(0, 16)}`, async ($, on) => {
+    const { asked, clock } = world(on, reply)
+    await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+    await clock.advance(3000)
+    expect(asked.length).toBe(1)
+
+    const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+    expect(await ui.find({ type: 'Text', text: /^Tip$/ })).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+test('one message is too little chat to ask for a tip', async ($, on) => {
+  const { asked, clock } = world(on, `TIP: ${REPLY}`, CHAT.slice(0, 2))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await clock.advance(3000)
+  expect(asked.length).toBe(0)
 })
 
 test('no tip worth giving leaves the band empty', async ($, on) => {
@@ -126,7 +150,7 @@ test('after a NONE, the next try waits five of your turns', async ($, on) => {
 })
 
 test('a subagent finishing asks for no tip', async ($, on) => {
-  const { asked, clock } = world(on, REPLY)
+  const { asked, clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(3000)
 
@@ -138,7 +162,7 @@ test('a subagent finishing asks for no tip', async ($, on) => {
 })
 
 test('on the desktop, ⋯ floats a card above the bar and the bar keeps its height', async ($, on) => {
-  const { clock } = world(on, REPLY)
+  const { clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(3000)
 
@@ -163,7 +187,7 @@ test('on the desktop, ⋯ floats a card above the bar and the bar keeps its heig
 })
 
 test('New tip on the desktop card asks once more and folds the card', async ($, on) => {
-  const { asked, clock } = world(on, REPLY)
+  const { asked, clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(3000)
 
@@ -183,7 +207,7 @@ test('New tip on the desktop card asks once more and folds the card', async ($, 
 })
 
 test('Close on the desktop card takes the bar away and /tip brings it back', async ($, on) => {
-  const { asked, clock } = world(on, REPLY)
+  const { asked, clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await clock.advance(3000)
 
@@ -209,7 +233,7 @@ test('Close on the desktop card takes the bar away and /tip brings it back', asy
 })
 
 test('in the terminal, the open menu takes the tip\'s place in the same row', async ($, on) => {
-  const { asked, clock } = world(on, REPLY)
+  const { asked, clock } = world(on, `TIP: ${REPLY}`)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
   await clock.advance(3000)
 
