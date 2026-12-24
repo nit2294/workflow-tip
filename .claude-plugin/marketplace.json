@@ -1,0 +1,11 @@
+{
+  "name": "workflow-tip",
+  "owner": { "name": "Nitesh" },
+  "plugins": [
+    {
+      "name": "workflow-tip",
+      "source": "./",
+      "description": "A quiet bar above the prompt with one tip, drawn from your recent chat, on how to work faster with Claude Code"
+    }
+  ]
+}

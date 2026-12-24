@@ -1,0 +1,6 @@
+{
+  "name": "workflow-tip",
+  "version": "0.2.0",
+  "description": "A quiet bar above the prompt with one tip, drawn from your recent chat, on how to work faster with Claude Code",
+  "types": "./types/index.d.ts"
+}
